@@ -76,6 +76,7 @@ struct extended_texinfo_t
     surfflags_t flags = {};
     int value = 0;
     std::string animation;
+    float animation_fps = 0.0f; // NOTE(notscared) frames per second for animation
 };
 
 namespace settings

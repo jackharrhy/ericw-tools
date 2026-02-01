@@ -445,6 +445,11 @@ std::optional<texture_meta> load_wal_json_meta(std::string_view name, const fs::
             meta.animation = json["animation"].as<std::string>();
         }
 
+        // NOTE(notscared) Parse animation fps for variable framerate textures
+        if (json.isMember("fps") && json["fps"].isNumeric()) {
+            meta.animation_fps = json["fps"].as<float>();
+        }
+
         if (json.isMember("color")) {
             auto &color = json["color"];
 

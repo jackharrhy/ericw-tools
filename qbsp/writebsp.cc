@@ -417,6 +417,43 @@ static void WriteBSPFile()
         bspdata.bspx.transfer("BRUSHLIST", map.exported_bspxbrushes);
     }
 
+    // NOTE(notscared) Generate ANIMTIMING BSPX lump for variable framerate textures
+    {
+        std::vector<uint8_t> animtiming_data;
+        std::vector<std::pair<int32_t, float>> entries;
+        
+        // Collect all texinfos with non-zero animation_fps
+        for (const auto &texinfo : map.mtexinfos) {
+            if (!texinfo.outputnum.has_value())
+                continue;
+            
+            const auto &miptex = map.miptex.at(texinfo.miptex);
+            if (miptex.animation_fps > 0.0f) {
+                entries.push_back({static_cast<int32_t>(texinfo.outputnum.value()), miptex.animation_fps});
+            }
+        }
+        
+        if (!entries.empty()) {
+            // Format: int32_t count, then pairs of (int32_t texinfo_index, float fps)
+            int32_t count = static_cast<int32_t>(entries.size());
+            animtiming_data.resize(sizeof(int32_t) + entries.size() * (sizeof(int32_t) + sizeof(float)));
+            
+            uint8_t *ptr = animtiming_data.data();
+            memcpy(ptr, &count, sizeof(int32_t));
+            ptr += sizeof(int32_t);
+            
+            for (const auto &entry : entries) {
+                memcpy(ptr, &entry.first, sizeof(int32_t));
+                ptr += sizeof(int32_t);
+                memcpy(ptr, &entry.second, sizeof(float));
+                ptr += sizeof(float);
+            }
+            
+            bspdata.bspx.transfer("ANIMTIMING", animtiming_data);
+            logging::print("Wrote ANIMTIMING BSPX lump: {} entries\n", count);
+        }
+    }
+
     const size_t num_faces = std::get<mbsp_t>(bspdata.bsp).dfaces.size();
 
     // convert to output format

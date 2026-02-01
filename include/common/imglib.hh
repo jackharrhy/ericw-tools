@@ -60,6 +60,7 @@ struct texture_meta
     uint32_t contents_native = 0;
     int32_t value = 0;
     std::string animation;
+    float animation_fps = 0.0f; // frames per second for animation (0 = engine default)
 };
 
 struct texture

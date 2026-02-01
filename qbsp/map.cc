@@ -434,8 +434,20 @@ int FindMiptex(const char *name, std::optional<extended_texinfo_t> &extended_inf
         // load .wal first
         auto wal = map.load_image_meta(name);
 
-        if (wal && !internal && !extended_info.has_value()) {
-            extended_info = extended_texinfo_t{wal->contents_native, wal->flags, wal->value, wal->animation};
+        if (wal && !internal) {
+            if (!extended_info.has_value()) {
+                // NOTE(notscared) Include animation_fps for variable framerate textures
+                extended_info = extended_texinfo_t{wal->contents_native, wal->flags, wal->value, wal->animation, wal->animation_fps};
+            } else {
+                // NOTE(notscared) Always update animation chain and fps from wal_json,
+                // even if extended_info was already set by the map parser
+                if (!wal->animation.empty()) {
+                    extended_info->animation = wal->animation;
+                }
+                if (wal->animation_fps > 0.0f) {
+                    extended_info->animation_fps = wal->animation_fps;
+                }
+            }
         }
 
         if (!extended_info.has_value()) {
@@ -453,7 +465,8 @@ int FindMiptex(const char *name, std::optional<extended_texinfo_t> &extended_inf
         }
 
         i = map.miptex.size();
-        map.miptex.push_back({name, extended_info->flags, extended_info->value, extended_info->animation});
+        // NOTE(notscared) Include animation_fps for variable framerate textures
+        map.miptex.push_back({name, extended_info->flags, extended_info->value, extended_info->animation, extended_info->animation_fps});
 
         /* Handle animating textures carefully */
         if (!extended_info->animation.empty() && recursive && Q_strcasecmp(name, wal->animation.c_str())) {
@@ -475,6 +488,7 @@ int FindMiptex(const char *name, std::optional<extended_texinfo_t> &extended_inf
                 // texinfo base for animated wal
                 std::optional<extended_texinfo_t> animation_info = extended_info;
                 animation_info->animation = wal->animation;
+                animation_info->animation_fps = wal->animation_fps; // NOTE(notscared) propagate fps per-frame
 
                 // fetch animation chain
                 int next_i = FindMiptex(wal->name.data(), animation_info, internal, false);

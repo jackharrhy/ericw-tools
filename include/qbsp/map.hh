@@ -146,6 +146,7 @@ struct maptexdata_t
     surfflags_t flags;
     int32_t value;
     std::string animation;
+    float animation_fps = 0.0f; // NOTE(notscared) frames per second for animation
     std::optional<int32_t> animation_miptex = std::nullopt;
 };
 
